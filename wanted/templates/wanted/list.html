@@ -4,7 +4,10 @@
   <div class="page-heading"><h1>Поисковые запросы</h1>
     <a class="button secondary" href="{% url 'wanted:statistics' %}">Статистика</a>
   </div>
-  {% if requests %}
+  {% include "wanted/filters.html" %}
+  {% if error %}
+    <p class="error" role="alert">{{ error }}</p>
+  {% elif requests %}
     <ul class="request-list">
       {% for record in requests %}
         {% include "wanted/row.html" %}
@@ -13,4 +16,5 @@
   {% else %}
     <p>Сохранённых запросов нет.</p>
   {% endif %}
+  {% include "includes/pagination.html" %}
 {% endblock %}

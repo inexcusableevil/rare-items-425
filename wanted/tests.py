@@ -1,0 +1,83 @@
+from datetime import date
+
+from django.test import TestCase
+from django.urls import reverse
+
+from items.models import Category, Item
+from users.models import User
+
+from .models import SearchRequest
+
+
+class CatalogAndRequestsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.category = Category.objects.create(name="Книги")
+        cls.user = User.objects.create(name="Анна", email="anna@example.test")
+        cls.item = Item.objects.create(
+            title="Атлас звёздного неба", description="Карты",
+            price=7500, category=cls.category,
+        )
+        cls.search_request = SearchRequest.objects.create(
+            query="Атлас звёздного неба", user=cls.user, category=cls.category,
+            max_price=7500, created_on=date(2026, 10, 1),
+        )
+
+    def test_item_search_supports_cyrillic_and_includes_budget_boundary(self):
+        url = reverse("items:search")
+        criteria = {"q": "АТЛАС", "category": self.category.pk}
+        response = self.client.get(url, {**criteria, "max_price": 7500})
+        self.assertContains(response, self.item.title)
+        response = self.client.get(url, {**criteria, "max_price": 7499})
+        self.assertContains(response, "Подходящих предметов нет")
+
+    def test_request_filters_and_pagination_keep_the_same_criteria(self):
+        for n in range(6):
+            SearchRequest.objects.create(
+                query=f"Книга {n}", user=self.user, category=self.category,
+                created_on=date(2026, 10, 1),
+            )
+        response = self.client.get(reverse("wanted:list"), {
+            "user": self.user.pk, "category": self.category.pk,
+            "created_on": "2026-10-01", "ordering": "old", "page": 2,
+        })
+        self.assertEqual(response.context["page_obj"].number, 2)
+        self.assertEqual(response.context["page_obj"].paginator.count, 7)
+        self.assertContains(response, f"user={self.user.pk}")
+        self.assertContains(response, "ordering=old")
+        self.assertNotContains(response, self.search_request.query)
+
+    def test_invalid_filters_show_message(self):
+        response = self.client.get(
+            reverse("wanted:list"), {"created_on": "invalid"}
+        )
+        self.assertContains(response, "Укажите дату")
+
+    def test_not_found_pages_return_404(self):
+        self.assertContains(
+            self.client.get(reverse("items:detail", args=[999])),
+            "Предмет не найден", status_code=404,
+        )
+        self.assertContains(
+            self.client.get(reverse("wanted:detail", args=[999])),
+            "Запрос не найден", status_code=404,
+        )
+
+    def test_statistics_include_categories_without_items(self):
+        Category.objects.create(name="Оптика")
+        response = self.client.get(reverse("wanted:statistics"))
+        self.assertContains(response, "Оптика — 0")
+        self.assertContains(response, "Активных запросов <strong>1</strong>")
+
+    def test_request_crud_and_relationships(self):
+        record = SearchRequest.objects.get(pk=self.search_request.pk)
+        self.assertEqual(record.user, self.user)
+        self.assertEqual(record.category, self.category)
+        self.assertIn(record, self.user.search_requests.all())
+        SearchRequest.objects.filter(pk=record.pk).update(
+            status=SearchRequest.CANCELLED
+        )
+        record.refresh_from_db()
+        self.assertEqual(record.status, SearchRequest.CANCELLED)
+        record.delete()
+        self.assertFalse(SearchRequest.objects.filter(query=record.query))
