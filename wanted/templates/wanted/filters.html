@@ -1,40 +1,5 @@
 <form method="get" class="filters mb-4">
-  <label>Что ищут
-    <input name="q" value="{{ filters.q }}" maxlength="200">
-  </label>
-  <label>Дата добавления
-    <input name="created_on" type="date" value="{{ filters.created_on }}">
-  </label>
-  <label>Коллекционер
-    <select name="user">
-      <option value="">Все</option>
-      {% for user in users %}
-        <option value="{{ user.pk }}" {% if user.pk|stringformat:"s" == filters.user %}selected{% endif %}>{{ user.name }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label>Категория
-    <select name="category">
-      <option value="">Все категории</option>
-      {% for category in categories %}
-        <option value="{{ category.pk }}" {% if category.pk|stringformat:"s" == filters.category %}selected{% endif %}>{{ category.name }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label>Статус
-    <select name="status">
-      <option value="">Все статусы</option>
-      <option value="active" {% if filters.status == "active" %}selected{% endif %}>Активные</option>
-      <option value="cancelled" {% if filters.status == "cancelled" %}selected{% endif %}>Отменённые</option>
-    </select>
-  </label>
-  <label>Сортировка
-    <select name="ordering">
-      <option value="new">Сначала новые</option>
-      <option value="old" {% if filters.ordering == "old" %}selected{% endif %}>Сначала старые</option>
-      <option value="user" {% if filters.ordering == "user" %}selected{% endif %}>По имени коллекционера</option>
-    </select>
-  </label>
+  {% include "includes/form_fields.html" %}
   <button class="button">Применить</button>
   <a href="{% url 'wanted:list' %}">Сбросить</a>
 </form>

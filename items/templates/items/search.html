@@ -4,25 +4,10 @@
   <a class="back" href="{% url 'items:list' %}">← Каталог</a>
   <div class="page-heading"><h1>Поиск по каталогу</h1></div>
   <form method="get" class="filters mb-4">
-    <label>Название или описание
-      <input name="q" value="{{ q }}" placeholder="Например, атлас">
-    </label>
-    <label>Категория
-      <select name="category">
-        <option value="">Все категории</option>
-        {% for option in categories %}
-          <option value="{{ option.id }}" {% if option.id == category %}selected{% endif %}>{{ option.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>Максимальная цена, ₽
-      <input name="max_price" type="number" min="1" max="999999999" value="{{ max_price }}">
-    </label>
+    {% include "includes/form_fields.html" %}
     <button class="button">Найти</button>
   </form>
-  {% if error %}
-    <p class="error" role="alert">{{ error }}</p>
-  {% else %}
+  {% if not form.errors %}
     <div class="tile-grid">
       {% for item in items %}
         {% include "items/card.html" %}

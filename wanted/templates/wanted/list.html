@@ -5,15 +5,13 @@
     <a class="button secondary" href="{% url 'wanted:statistics' %}">Статистика</a>
   </div>
   {% include "wanted/filters.html" %}
-  {% if error %}
-    <p class="error" role="alert">{{ error }}</p>
-  {% elif requests %}
+  {% if requests %}
     <ul class="request-list">
       {% for record in requests %}
         {% include "wanted/row.html" %}
       {% endfor %}
     </ul>
-  {% else %}
+  {% elif not form.errors %}
     <p>Сохранённых запросов нет.</p>
   {% endif %}
   {% include "includes/pagination.html" %}
