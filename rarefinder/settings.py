@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     'homepage',
     'items',
     'wanted',
+    'users',
 ]
 
 MIDDLEWARE = [
