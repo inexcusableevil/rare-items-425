@@ -1,0 +1,8 @@
+[
+  {"id": 1, "query": "Атлас звёздного неба", "user_id": 1, "category_id": 1, "max_price": 7500, "created_on": "2026-10-01", "status": "active"},
+  {"id": 2, "query": "Зоркий", "user_id": 2, "category_id": 2, "max_price": 15000, "created_on": "2026-10-12", "status": "active"},
+  {"id": 3, "query": "Молния", "user_id": 3, "category_id": 4, "max_price": 11000, "created_on": "2026-10-18", "status": "cancelled"},
+  {"id": 4, "query": "Старинная карта Москвы", "user_id": 1, "category_id": null, "max_price": null, "created_on": "2026-10-22", "status": "active"},
+  {"id": 5, "query": "Юбилейный рубль", "user_id": 2, "category_id": 3, "max_price": 2500, "created_on": "2026-11-01", "status": "active"},
+  {"id": 6, "query": "Бинокль", "user_id": 3, "category_id": 2, "max_price": 7000, "created_on": "2026-11-05", "status": "active"}
+]
