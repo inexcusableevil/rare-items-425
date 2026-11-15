@@ -1,21 +1,41 @@
 from django.shortcuts import render
 
-from catalog import find_by_id, search_items
-from storage import load_catalog
+from catalog import parse_max_price
+from db.sqlite_store import select
 
 
 def item_list(request):
-    _, _, items, _ = load_catalog()
-    context = {"items": search_items(items, "")}
-    return render(request, "items/list.html", context)
+    return render(request, "items/list.html", {"items": select("items")})
 
 
 def item_detail(request, pk):
-    _, _, items, _ = load_catalog()
-    try:
-        item = find_by_id(items, pk)
-    except ValueError:
+    rows = select("item", id=pk)
+    if not rows:
         return render(
             request, "404.html", {"message": "Предмет не найден"}, status=404
         )
-    return render(request, "items/detail.html", {"item": item})
+    return render(request, "items/detail.html", {"item": rows[0]})
+
+
+def item_search(request):
+    query = request.GET.get("q", "").strip()
+    raw_category = request.GET.get("category", "").strip()
+    raw_price = request.GET.get("max_price", "").strip()
+    categories = select("categories")
+    category = next(
+        (row["id"] for row in categories if str(row["id"]) == raw_category),
+        None,
+    )
+    price = parse_max_price(raw_price) if raw_price else None
+    error = ""
+    if raw_category and category is None:
+        error = "Выберите категорию из списка."
+    elif raw_price and price is None:
+        error = "Укажите положительную цену (до 9 цифр)."
+    results = [] if error else select(
+        "search_items", q=query, category=category, max_price=price
+    )
+    return render(request, "items/search.html", {
+        "items": results, "categories": categories, "q": query,
+        "category": category, "max_price": raw_price, "error": error,
+    })

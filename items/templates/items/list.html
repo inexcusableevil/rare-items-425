@@ -3,7 +3,8 @@
 {% block content %}
   <div class="page-heading">
     <h1>Каталог</h1>
-    <p class="meta">Предметов в каталоге {{ items|length }}</p>
+    <a class="button" href="{% url 'items:search' %}">Поиск по каталогу</a>
+    <p class="meta mt-3">Предметов в каталоге {{ items|length }}</p>
   </div>
   <div class="tile-grid">
     {% for item in items %}

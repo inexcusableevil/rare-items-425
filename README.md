@@ -85,3 +85,27 @@ python manage.py runserver
 циклы, условия и фильтры `length`, `default`, `date` и `linebreaksbr`.
 Bootstrap подключается с CDN, собственные CSS, JS и PNG-логотип
 обслуживаются через Django staticfiles.
+
+## Слой SQL ПР7
+
+Перед запуском сервера импортируйте демонстрационные данные:
+
+```sh
+python -m db.import_json
+```
+
+Схема в `sql/schema.sql` создаёт `data/rare_items.sqlite`. Во всех
+таблицах `id` является первичным ключом типа INTEGER.
+
+| Таблица | Остальные поля |
+| --- | --- |
+| categories | name TEXT |
+| users | name TEXT, email TEXT |
+| items | title TEXT, description TEXT, price INTEGER, category_id INTEGER → categories |
+| requests | query TEXT, user_id INTEGER → users, category_id INTEGER → categories, max_price INTEGER, created_on TEXT, status TEXT |
+
+В запросах категория и максимальная цена могут отсутствовать.
+В `sql/queries.sql` хранятся именованные запросы для списков, отбора,
+соединений, агрегирования и группировки. Представления получают строки
+через `sqlite3.Row`, передают их в шаблоны и используют связанные данные
+для страниц каталога, поиска, запросов и статистики.

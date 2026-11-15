@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Поисковые запросы · Редкие предметы{% endblock %}
 {% block content %}
-  <div class="page-heading"><h1>Поисковые запросы</h1></div>
+  <div class="page-heading"><h1>Поисковые запросы</h1>
+    <a class="button secondary" href="{% url 'wanted:statistics' %}">Статистика</a>
+  </div>
   {% if requests %}
     <ul class="request-list">
       {% for record in requests %}

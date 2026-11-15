@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Статистика · Редкие предметы{% endblock %}
+{% block content %}
+  <a class="back" href="{% url 'wanted:list' %}">← К запросам</a>
+  <div class="page-heading"><h1>Статистика</h1></div>
+  <div class="tile-grid">
+    <section class="tile">
+      <h2>Каталог</h2>
+      <p>Всего предметов <strong>{{ totals.items }}</strong></p>
+      {% if prices.minimum %}
+        <p>Цены от {{ prices.minimum }} до {{ prices.maximum }} ₽</p>
+      {% endif %}
+      <ul>
+        {% for category in categories %}<li>{{ category.name }} — {{ category.total }}</li>{% endfor %}
+      </ul>
+    </section>
+    <section class="tile">
+      <h2>Поисковые запросы</h2>
+      <p>Всего запросов <strong>{{ totals.requests }}</strong></p>
+      <ul>
+        {% for row in statuses %}
+          <li>{% if row.status == "active" %}Активные{% else %}Отменённые{% endif %} — {{ row.total }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+{% endblock %}
