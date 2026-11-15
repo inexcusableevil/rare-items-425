@@ -11,5 +11,6 @@
       <dt>Максимальная цена</dt><dd>{% if record.max_price %}{{ record.max_price }} ₽{% else %}Без ограничения{% endif %}</dd>
       <dt>Добавлен</dt><dd>{{ record.created_on|date:"d.m.Y" }}</dd>
     </dl>
+    <a class="button" href="{% url 'items:search' %}?q={{ record.query|urlencode }}{% if record.category_id %}&amp;category={{ record.category_id }}{% endif %}{% if record.max_price %}&amp;max_price={{ record.max_price }}{% endif %}">Найти предметы по запросу</a>
   </article>
 {% endblock %}

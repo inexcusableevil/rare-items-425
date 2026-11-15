@@ -2,7 +2,7 @@ import re
 from datetime import date
 
 from django.core.paginator import Paginator
-from django.db.models import Count, Max, Min
+from django.db.models import Count, Max, Min, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 
@@ -23,7 +23,9 @@ def filter_requests(records, *, user, category, status, created_on, query):
         records = records.filter(user__pk=user)
     if category:
         records = records.filter(category__pk=category)
-    if status:
+    if status == SearchRequest.Status.ACTIVE:
+        records = records.active()
+    elif status:
         records = records.filter(status=status)
     if created_on:
         records = records.filter(created_on=created_on)
@@ -43,7 +45,7 @@ def request_list(request):
     allowed_values = {
         "user": {str(user.pk) for user in users},
         "category": {str(category.pk) for category in categories},
-        "status": dict(SearchRequest.STATUSES),
+        "status": dict(SearchRequest.Status.choices),
         "ordering": ORDERINGS,
     }
     error = ""
@@ -59,7 +61,7 @@ def request_list(request):
     if len(filters["q"]) > 200:
         error = "Введите поисковую фразу до 200 символов."
 
-    records = SearchRequest.objects.select_related("user", "category")
+    records = SearchRequest.objects.with_details()
     if error:
         records = records.none()
     else:
@@ -80,7 +82,7 @@ def request_list(request):
 def request_detail(request, pk):
     try:
         record = get_object_or_404(
-            SearchRequest.objects.select_related("user", "category"), pk=pk
+            SearchRequest.objects.with_details(), pk=pk
         )
     except Http404:
         return render(
@@ -91,7 +93,8 @@ def request_detail(request, pk):
 
 def statistics(request):
     catalog = Item.objects.aggregate(
-        total=Count("pk"), minimum=Min("price"), maximum=Max("price")
+        total=Count("pk"), minimum=Min("price"), maximum=Max("price"),
+        budget=Count("pk", filter=Q(is_budget=True)),
     )
     records = SearchRequest.objects.all()
     categories = Category.objects.annotate(total=Count("items")).order_by(
@@ -102,8 +105,6 @@ def statistics(request):
     )
     return render(request, "wanted/statistics.html", {
         "totals": {"items": catalog["total"], "requests": records.count()},
-        "active_total": records.exclude(
-            status=SearchRequest.CANCELLED
-        ).count(),
+        "active_total": records.active().count(),
         "categories": categories, "statuses": statuses, "prices": catalog,
     })

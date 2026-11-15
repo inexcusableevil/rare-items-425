@@ -69,16 +69,36 @@ class CatalogAndRequestsTests(TestCase):
         self.assertContains(response, "Оптика — 0")
         self.assertContains(response, "Активных запросов <strong>1</strong>")
 
+    def test_slug_redirect_and_generated_budget_classification(self):
+        self.assertTrue(self.item.slug.isascii())
+        self.assertRedirects(
+            self.client.get(reverse("items:detail", args=[self.item.pk])),
+            self.item.get_absolute_url(), status_code=301,
+        )
+        self.assertFalse(self.item.is_budget)
+        Item.objects.filter(pk=self.item.pk).update(price=5000)
+        self.item.refresh_from_db()
+        self.assertTrue(self.item.is_budget)
+
+    def test_search_request_list_eager_loads_related_rows(self):
+        for n in range(4):
+            SearchRequest.objects.create(
+                query=f"Дополнительный запрос {n}", user=self.user,
+                category=self.category,
+            )
+        with self.assertNumQueries(4):
+            self.client.get(reverse("wanted:list"))
+
     def test_request_crud_and_relationships(self):
         record = SearchRequest.objects.get(pk=self.search_request.pk)
         self.assertEqual(record.user, self.user)
         self.assertEqual(record.category, self.category)
         self.assertIn(record, self.user.search_requests.all())
         SearchRequest.objects.filter(pk=record.pk).update(
-            status=SearchRequest.CANCELLED
+            status=SearchRequest.Status.CANCELLED
         )
         record.refresh_from_db()
-        self.assertEqual(record.status, SearchRequest.CANCELLED)
+        self.assertEqual(record.status, SearchRequest.Status.CANCELLED)
         record.delete()
         self.assertFalse(SearchRequest.objects.filter(query=record.query))
 
@@ -98,7 +118,7 @@ class AdministrationTests(TestCase):
             query="Атлас", category=cls.category, user=cls.user
         )
         SearchRequest.objects.create(
-            query="Карта", user=cls.user, status=SearchRequest.CANCELLED
+            query="Карта", user=cls.user, status=SearchRequest.Status.CANCELLED
         )
 
     def setUp(self):

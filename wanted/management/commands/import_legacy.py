@@ -7,6 +7,7 @@ from django.db import IntegrityError, transaction
 
 from db.sqlite_store import SOURCE_DB, connect
 from items.models import Category, Item
+from items.slugs import make_item_slug
 from users.models import User
 from wanted.models import SearchRequest
 
@@ -43,8 +44,14 @@ class Command(BaseCommand):
                             values["created_on"] = date.fromisoformat(
                                 values["created_on"]
                             )
+                        defaults = values
+                        if model is Item:
+                            defaults = {
+                                **values,
+                                "slug": make_item_slug(values["title"], pk),
+                            }
                         obj, created = model.objects.get_or_create(
-                            pk=pk, defaults=values
+                            pk=pk, defaults=defaults
                         )
                         if not created and any(
                             getattr(obj, field) != value

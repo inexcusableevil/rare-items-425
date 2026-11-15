@@ -3,10 +3,20 @@ from django.db import models
 from django.utils.timezone import localdate
 
 
+class SearchRequestQuerySet(models.QuerySet):
+    def active(self):
+        return self.filter(status=SearchRequest.Status.ACTIVE)
+
+    def with_details(self):
+        return self.select_related("user", "category")
+
+
 class SearchRequest(models.Model):
-    ACTIVE = "active"
-    CANCELLED = "cancelled"
-    STATUSES = [(ACTIVE, "Активен"), (CANCELLED, "Отменён")]
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Активен"
+        CANCELLED = "cancelled", "Отменён"
+
+    objects = SearchRequestQuerySet.as_manager()
 
     query = models.CharField("Что ищете", max_length=200)
     user = models.ForeignKey(
@@ -23,7 +33,8 @@ class SearchRequest(models.Model):
     )
     created_on = models.DateField("Дата добавления", default=localdate)
     status = models.CharField(
-        "Статус", max_length=10, choices=STATUSES, default=ACTIVE
+        "Статус", max_length=10, choices=Status.choices,
+        default=Status.ACTIVE,
     )
 
     class Meta:

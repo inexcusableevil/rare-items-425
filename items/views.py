@@ -2,7 +2,7 @@ import re
 
 from django.db.models import Q
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from catalog import parse_max_price
 
@@ -14,15 +14,18 @@ def item_list(request):
     return render(request, "items/list.html", {"items": items})
 
 
-def item_detail(request, pk):
+def item_detail(request, pk=None, slug=None):
+    lookup = {"pk": pk} if pk is not None else {"slug": slug}
     try:
         item = get_object_or_404(
-            Item.objects.select_related("category"), pk=pk
+            Item.objects.select_related("category"), **lookup
         )
     except Http404:
         return render(
             request, "404.html", {"message": "Предмет не найден"}, status=404
         )
+    if pk is not None:
+        return redirect(item, permanent=True)
     return render(request, "items/detail.html", {"item": item})
 
 

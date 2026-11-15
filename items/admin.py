@@ -29,10 +29,11 @@ class CategoryAdmin(CatalogAdmin):
 
 @admin.register(Item)
 class ItemAdmin(CatalogAdmin):
-    list_display = ("title", "category", "price")
-    list_filter = ("category",)
+    list_display = ("title", "category", "price", "is_budget")
+    list_filter = ("category", "is_budget")
     list_select_related = ("category",)
     search_fields = ("title", "description", "category__name")
     autocomplete_fields = ("category",)
+    prepopulated_fields = {"slug": ("title",)}
     ordering = ("price", "pk")
     list_per_page = 20
