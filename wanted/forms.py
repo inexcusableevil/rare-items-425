@@ -40,3 +40,23 @@ class RequestFilterForm(forms.Form):
             ("user", "По имени коллекционера"),
         ],
     )
+
+
+class SearchRequestForm(forms.ModelForm):
+    class Meta:
+        model = SearchRequest
+        fields = ("query", "user", "category", "max_price")
+        widgets = {
+            "query": forms.TextInput(
+                attrs={"placeholder": "Например, атлас звёздного неба"}
+            )
+        }
+        help_texts = {
+            "category": "Если не выбрана, поиск идёт по всем категориям.",
+            "max_price": "Оставьте пустым, если бюджет не ограничен.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields.pop("user")

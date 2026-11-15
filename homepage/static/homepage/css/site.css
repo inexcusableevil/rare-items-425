@@ -114,3 +114,26 @@ h2 { font-size: 1.55rem; }
   font: inherit;
 }
 .error { color: #8a3026; }
+.editor { max-width: 36rem; }
+.editor .field { margin-bottom: 1.15rem; }
+.field > label { display: block; font-weight: 600; }
+.editor input, .editor select, .editor textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: .3rem;
+  padding: .65rem .7rem;
+  border: 1px solid #9dad9d;
+  border-radius: .45rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.field .meta, .errorlist { margin-block: .35rem 0; }
+.errorlist { padding-left: 1.15rem; }
+.flash {
+  padding: .75rem 1rem;
+  background: #e1eddb;
+  border: 1px solid #c0d0b9;
+  border-radius: .45rem;
+}

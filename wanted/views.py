@@ -1,13 +1,16 @@
 import re
 
+from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import IntegrityError
 from django.db.models import Count, Max, Min, Q
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods, require_POST
 
 from items.models import Category, Item
 
-from .forms import ORDERINGS, RequestFilterForm
+from .forms import ORDERINGS, RequestFilterForm, SearchRequestForm
 from .models import SearchRequest
 
 
@@ -80,3 +83,46 @@ def statistics(request):
         "active_total": records.active().count(),
         "categories": categories, "statuses": statuses, "prices": catalog,
     })
+
+
+@require_http_methods(["GET", "POST"])
+def request_create(request):
+    return request_form(request)
+
+
+@require_http_methods(["GET", "POST"])
+def request_edit(request, pk):
+    record = get_object_or_404(SearchRequest.objects.with_details(), pk=pk)
+    return request_form(request, record)
+
+
+def request_form(request, record=None):
+    data = request.POST if request.method == "POST" else None
+    form = SearchRequestForm(data, instance=record)
+    if request.method == "POST" and form.is_valid():
+        try:
+            entry = form.save(commit=False)
+            if record is None:
+                entry.save()
+            else:
+                entry.save(update_fields=("query", "category", "max_price"))
+        except IntegrityError:
+            if not form.instance.has_active_duplicate():
+                raise
+            form.add_error(None, SearchRequest.DUPLICATE_MESSAGE)
+        else:
+            messages.success(request, "Запрос сохранён.")
+            return redirect("wanted:detail", pk=entry.pk)
+    context = {"form": form, "record": record}
+    return render(request, "wanted/form.html", context)
+
+
+@require_POST
+def request_cancel(request, pk):
+    record = get_object_or_404(SearchRequest, pk=pk)
+    cancelled = SearchRequest.objects.active().filter(pk=record.pk).update(
+        status=SearchRequest.Status.CANCELLED
+    )
+    if cancelled:
+        messages.success(request, "Запрос отменён.")
+    return redirect("wanted:detail", pk=record.pk)

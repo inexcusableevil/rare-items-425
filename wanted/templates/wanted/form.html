@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{% if record %}Редактирование запроса{% else %}Новый запрос{% endif %} · {{ site_name }}{% endblock %}
+{% block content %}
+  {% if record %}
+    <a class="back" href="{% url 'wanted:detail' record.pk %}">← К запросу</a>
+  {% else %}
+    <a class="back" href="{% url 'wanted:list' %}">← К запросам</a>
+  {% endif %}
+  <section class="detail">
+    <h1>{% if record %}Редактирование запроса{% else %}Новый запрос{% endif %}</h1>
+    {% if record %}<p>Коллекционер: {{ record.user }}</p>{% endif %}
+    <form method="post" class="editor">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <button type="submit" class="button">Сохранить запрос</button>
+    </form>
+  </section>
+{% endblock %}
