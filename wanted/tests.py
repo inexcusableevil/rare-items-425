@@ -81,3 +81,48 @@ class CatalogAndRequestsTests(TestCase):
         self.assertEqual(record.status, SearchRequest.CANCELLED)
         record.delete()
         self.assertFalse(SearchRequest.objects.filter(query=record.query))
+
+
+class AdministrationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from django.contrib.auth import get_user_model
+
+        cls.admin = get_user_model().objects.create_superuser(username="staff")
+        cls.user = User.objects.create(name="Анна", email="anna@example.test")
+        cls.category = Category.objects.create(name="Книги")
+        Item.objects.create(
+            title="Атлас звёздного неба", price=7500, category=cls.category
+        )
+        cls.search_request = SearchRequest.objects.create(
+            query="Атлас", category=cls.category, user=cls.user
+        )
+        SearchRequest.objects.create(
+            query="Карта", user=cls.user, status=SearchRequest.CANCELLED
+        )
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def test_admin_localization_search_and_status_filter(self):
+        self.assertContains(
+            self.client.get(reverse("admin:index")), "Коллекционеры"
+        )
+        result = self.client.get(
+            reverse("admin:items_item_changelist"), {"q": "АТЛАС"}
+        )
+        self.assertContains(result, "Атлас звёздного неба")
+        result = self.client.get(reverse(
+            "admin:wanted_searchrequest_changelist"
+        ), {"q": "АННА", "status__exact": "active"})
+        self.assertContains(result, "Атлас")
+        self.assertNotContains(result, "Карта")
+
+    def test_related_requests_are_visible_for_the_author_and_category(self):
+        for name, pk in (
+            ("admin:users_user_change", self.user.pk),
+            ("admin:items_category_change", self.category.pk),
+        ):
+            response = self.client.get(reverse(name, args=[pk]))
+            self.assertContains(response, "Атлас")
+            self.assertContains(response, "Поисковые запросы")
