@@ -1,10 +1,13 @@
 import re
 
+from django.contrib import messages
+from django.db import DatabaseError
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods
 
-from .forms import ItemSearchForm
+from .forms import ItemCreateForm, ItemSearchForm
 from .models import Item
 
 
@@ -49,3 +52,25 @@ def item_search(request):
         else:
             items = items.none()
     return render(request, "items/search.html", {"items": items, "form": form})
+
+
+@require_http_methods(["GET", "POST"])
+def item_create(request):
+    if request.method == "POST":
+        form = ItemCreateForm(request.POST, request.FILES)
+        if form.is_valid():
+            item = form.save(commit=False)
+            image = form.cleaned_data["image"]
+            if image:
+                item.image.save(image.name, image, save=False)
+            try:
+                item.save()
+            except DatabaseError:
+                if image:
+                    item.image.delete(save=False)
+                raise
+            messages.success(request, "Предмет добавлен в каталог.")
+            return redirect(item)
+    else:
+        form = ItemCreateForm()
+    return render(request, "items/form.html", {"form": form})

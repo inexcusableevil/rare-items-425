@@ -12,7 +12,7 @@
       <dt>Добавлен</dt><dd>{{ record.created_on|date:"d.m.Y" }}</dd>
     </dl>
     <div class="actions">
-    <a class="button" href="{% url 'items:search' %}?q={{ record.query|urlencode }}{% if record.category_id %}&amp;category={{ record.category_id }}{% endif %}{% if record.max_price %}&amp;max_price={{ record.max_price }}{% endif %}">Найти предметы по запросу</a>
+      <a class="button" href="{% url 'items:search' %}?q={{ record.query|urlencode }}{% if record.category_id %}&amp;category={{ record.category_id }}{% endif %}{% if record.max_price %}&amp;max_price={{ record.max_price }}{% endif %}">Найти предметы по запросу</a>
       <a class="button secondary" href="{% url 'wanted:edit' record.pk %}">Редактировать</a>
       {% if record.status == "active" %}
         <form method="post" action="{% url 'wanted:cancel' record.pk %}">

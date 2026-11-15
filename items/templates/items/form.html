@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Добавить предмет · {{ site_name }}{% endblock %}
+{% block content %}
+  <a class="back" href="{% url 'items:list' %}">← Каталог</a>
+  <section class="detail">
+    <h1>Добавить предмет</h1>
+    <form method="post" enctype="multipart/form-data" class="editor">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <button type="submit" class="button">Сохранить предмет</button>
+    </form>
+  </section>
+{% endblock %}

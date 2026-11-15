@@ -1,4 +1,5 @@
 <article class="tile">
+  {% if item.image %}<img class="tile-photo" src="{{ item.image.url }}" alt="" loading="lazy">{% endif %}
   <p class="meta">{{ item.category }}</p>
   <h2><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></h2>
   <p class="price">{{ item.price }} ₽</p>

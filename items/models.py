@@ -29,6 +29,9 @@ class Item(models.Model):
         verbose_name="Категория",
     )
 
+    image = models.ImageField(
+        "Фотография", upload_to="items/%Y/%m/", blank=True
+    )
     slug = models.SlugField(
         "Адрес страницы", max_length=120, unique=True, blank=True
     )

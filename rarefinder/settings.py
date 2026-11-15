@@ -121,3 +121,7 @@ if ENABLE_DEBUG_TOOLBAR:
     INSTALLED_APPS += ["debug_toolbar"]
     MIDDLEWARE.insert(1, "debug_toolbar.middleware.DebugToolbarMiddleware")
     INTERNAL_IPS = ["127.0.0.1", "::1"]
+
+
+MEDIA_URL = "/media/"
+MEDIA_ROOT = Path(os.environ.get("RAREFINDER_MEDIA", BASE_DIR / "media"))

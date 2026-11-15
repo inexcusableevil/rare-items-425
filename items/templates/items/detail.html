@@ -6,6 +6,11 @@
     <p class="meta">{{ item.category }}</p>
     <h1>{{ item.title }}</h1>
     <p class="price">{{ item.price }} ₽</p>
+    {% if item.image %}
+      <img class="item-photo" src="{{ item.image.url }}" alt="{{ item.title }}">
+    {% else %}
+      <p class="meta">Фотография отсутствует.</p>
+    {% endif %}
     <p>{{ item.description|default:"Описание отсутствует."|linebreaksbr }}</p>
   </article>
 {% endblock %}
