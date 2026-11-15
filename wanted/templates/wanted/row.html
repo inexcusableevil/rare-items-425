@@ -1,0 +1,7 @@
+<li class="request-row">
+  <div>
+    <a class="request-title" href="{% url 'wanted:detail' record.id %}">{{ record.query }}</a>
+    <p class="meta">{{ record.user }} · {{ record.created_on|date:"d.m.Y" }}</p>
+  </div>
+  {% include "includes/status.html" %}
+</li>

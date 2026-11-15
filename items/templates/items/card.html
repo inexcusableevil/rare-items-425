@@ -1,0 +1,5 @@
+<article class="tile">
+  <p class="meta">{{ item.category }}</p>
+  <h2><a href="{% url 'items:detail' item.id %}">{{ item.title }}</a></h2>
+  <p class="price">{{ item.price }} ₽</p>
+</article>

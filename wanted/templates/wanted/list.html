@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Поисковые запросы · Редкие предметы{% endblock %}
+{% block content %}
+  <div class="page-heading"><h1>Поисковые запросы</h1></div>
+  {% if requests %}
+    <ul class="request-list">
+      {% for record in requests %}
+        {% include "wanted/row.html" %}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Сохранённых запросов нет.</p>
+  {% endif %}
+{% endblock %}

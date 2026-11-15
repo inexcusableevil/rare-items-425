@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ record.query }} · Редкие предметы{% endblock %}
+{% block content %}
+  <a class="back" href="{% url 'wanted:list' %}">← К запросам</a>
+  <article class="detail">
+    {% include "includes/status.html" %}
+    <h1>{{ record.query }}</h1>
+    <dl class="facts">
+      <dt>Коллекционер</dt><dd>{{ record.user }}</dd>
+      <dt>Категория</dt><dd>{{ record.category|default:"Все категории" }}</dd>
+      <dt>Максимальная цена</dt><dd>{% if record.max_price %}{{ record.max_price }} ₽{% else %}Без ограничения{% endif %}</dd>
+      <dt>Добавлен</dt><dd>{{ record.created_on|date:"d.m.Y" }}</dd>
+    </dl>
+  </article>
+{% endblock %}

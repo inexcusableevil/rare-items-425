@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }} · Редкие предметы{% endblock %}
+{% block content %}
+  <a class="back" href="{% url 'items:list' %}">← Каталог</a>
+  <article class="detail">
+    <p class="meta">{{ item.category }}</p>
+    <h1>{{ item.title }}</h1>
+    <p class="price">{{ item.price }} ₽</p>
+    <p>{{ item.description|default:"Описание отсутствует."|linebreaksbr }}</p>
+  </article>
+{% endblock %}

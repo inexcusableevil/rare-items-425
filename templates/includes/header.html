@@ -1,0 +1,13 @@
+{% load static %}
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="{% url 'homepage:index' %}">
+      <img src="{% static 'homepage/img/logo.png' %}" alt="" width="33" height="33">
+      Редкие предметы
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="{% url 'items:list' %}" {% if request.resolver_match.app_name == "items" %}aria-current="true"{% endif %}>Каталог</a>
+      <a href="{% url 'wanted:list' %}" {% if request.resolver_match.app_name == "wanted" %}aria-current="true"{% endif %}>Запросы</a>
+    </nav>
+  </div>
+</header>

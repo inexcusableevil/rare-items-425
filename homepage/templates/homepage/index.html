@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Сервис поиска редких предметов{% endblock %}
+{% block content %}
+  <section class="intro">
+    <h1>Поиск редких предметов</h1>
+    <p>Исследуйте каталог и сохраняйте запросы на предметы для своей коллекции.</p>
+    <div class="actions">
+      <a class="button" href="{% url 'items:list' %}">Открыть каталог</a>
+      <a class="button secondary" href="{% url 'wanted:list' %}">Посмотреть запросы</a>
+    </div>
+  </section>
+{% endblock %}

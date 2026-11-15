@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ message|default:"Страница не найдена" }}{% endblock %}
+{% block content %}
+  <h1>{{ message|default:"Страница не найдена" }}</h1>
+  <a class="button" href="{% url 'homepage:index' %}">На главную</a>
+{% endblock %}

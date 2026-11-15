@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Каталог · Редкие предметы{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <h1>Каталог</h1>
+    <p class="meta">Предметов в каталоге {{ items|length }}</p>
+  </div>
+  <div class="tile-grid">
+    {% for item in items %}
+      {% include "items/card.html" %}
+    {% empty %}
+      <p>Каталог пуст.</p>
+    {% endfor %}
+  </div>
+{% endblock %}
