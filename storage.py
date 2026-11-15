@@ -1,6 +1,13 @@
 import json
+from datetime import date
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+
+from catalog import find_by_id
+from models.category import Category
+from models.item import Item
+from models.search_request import SearchRequest
+from models.user import User
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -32,3 +39,35 @@ def save_records(
             temporary.replace(target)
         finally:
             temporary.unlink(missing_ok=True)
+
+
+def load_catalog(
+    directory: Path = DATA_DIR,
+) -> tuple[list[Category], list[User], list[Item], list[SearchRequest]]:
+    """Восстанавливает объекты и связи между ними из четырёх JSON-файлов."""
+    categories = [
+        Category(row["id"], row["name"])
+        for row in load_records("categories", directory)
+    ]
+    users = [
+        User(row["id"], row["name"], row["email"])
+        for row in load_records("users", directory)
+    ]
+    items = [
+        Item(
+            row["id"], row["title"], row["description"], row["price"],
+            find_by_id(categories, row["category_id"]),
+        )
+        for row in load_records("items", directory)
+    ]
+    requests = [
+        SearchRequest(
+            row["id"], row["query"], find_by_id(users, row["user_id"]),
+            find_by_id(categories, row["category_id"])
+            if row["category_id"] is not None else None,
+            row["max_price"], date.fromisoformat(row["created_on"]),
+            row["status"],
+        )
+        for row in load_records("requests", directory)
+    ]
+    return categories, users, items, requests

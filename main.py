@@ -1,6 +1,11 @@
+from copy import copy
+
 from catalog import add_item, find_by_id, parse_max_price, search_items
+from models.category import Category
+from models.item import Item
+from models.user import User
 from search_requests import cancel_request, create_request
-from storage import load_records, save_records
+from storage import load_catalog, save_records
 
 
 def input_price(required: bool = False) -> int | None:
@@ -14,35 +19,32 @@ def input_price(required: bool = False) -> int | None:
     return price
 
 
-def choose_id(records: list[dict], optional: bool = False) -> int | None:
+def choose_id(
+    records: list[Category] | list[User], optional: bool = False
+) -> int | None:
     """Показывает справочник и читает номер выбранной записи."""
     for record in records:
-        print(f"{record['id']}. {record['name']}")
+        print(f"{record.id}. {record.name}")
     prompt = "Номер (Enter — любая категория): " if optional else "Номер: "
     raw_id = input(prompt).strip()
     if optional and not raw_id:
         return None
-    return find_by_id(records, int(raw_id))["id"]
+    return find_by_id(records, int(raw_id)).id
 
 
-def show_items(items: list[dict], categories: list[dict]) -> None:
+def show_items(items: list[Item]) -> None:
     """Выводит позиции каталога."""
     if not items:
         print("Подходящих предметов нет.")
     for item in items:
-        category = find_by_id(categories, item["category_id"])
-        print(f"{item['id']}. {item['title']} · {category['name']} "
-              f"· {item['price']} ₽")
+        print(item)
 
 
 def main() -> None:
     """Запускает консольное меню."""
     try:
-        categories = load_records("categories")
-        users = load_records("users")
-        items = load_records("items")
-        requests = load_records("requests")
-    except (OSError, ValueError) as error:
+        categories, users, items, requests = load_catalog()
+    except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"Ошибка загрузки данных: {error}")
         return
 
@@ -54,50 +56,56 @@ def main() -> None:
             if choice == "0":
                 return
             if choice == "1":
-                show_items(search_items(items, ""), categories)
+                show_items(search_items(items, ""))
             elif choice == "2":
                 query = input("Поисковая фраза: ").strip()
-                category = choose_id(categories, optional=True)
+                category_id = choose_id(categories, optional=True)
+                category = (
+                    find_by_id(categories, category_id) if category_id
+                    else None
+                )
                 print("Укажите максимальную цену или нажмите Enter.")
                 results = search_items(items, query, category, input_price())
-                show_items(results, categories)
+                show_items(results)
             elif choice == "3":
                 title = input("Название: ")
                 description = input("Описание: ")
                 price = input_price(required=True)
-                category = choose_id(categories)
+                category = find_by_id(categories, choose_id(categories))
                 updated = items.copy()
                 add_item(updated, title, description, price, category)
-                save_records("items", updated)
+                save_records("items", [item.to_record() for item in updated])
                 items = updated
                 print("Предмет добавлен.")
             elif choice == "4":
                 query = input("Что вы ищете? ")
-                user = choose_id(users)
-                category = choose_id(categories, optional=True)
+                user = find_by_id(users, choose_id(users))
+                category_id = choose_id(categories, optional=True)
+                category = (
+                    find_by_id(categories, category_id) if category_id
+                    else None
+                )
                 print("Укажите максимальную цену или нажмите Enter.")
                 updated = requests.copy()
                 saved = create_request(
                     updated, query, user, category, input_price()
                 )
-                save_records("requests", updated)
+                save_records(
+                    "requests", [record.to_record() for record in updated]
+                )
                 requests = updated
-                print(f"Запрос №{saved['id']} сохранён.")
+                print(f"Запрос №{saved.id} сохранён.")
             elif choice == "5":
                 if not requests:
                     print("Сохранённых запросов нет.")
                 for record in requests:
-                    user = find_by_id(users, record["user_id"])
-                    status = (
-                        "активен" if record["status"] == "active" else
-                        "отменён"
-                    )
-                    print(f"{record['id']}. {record['query']} · {user['name']}"
-                          f" · {record['created_on']} · {status}")
+                    print(record)
             elif choice == "6":
-                updated = [record.copy() for record in requests]
+                updated = [copy(record) for record in requests]
                 cancel_request(updated, int(input("Номер запроса: ")))
-                save_records("requests", updated)
+                save_records(
+                    "requests", [record.to_record() for record in updated]
+                )
                 requests = updated
                 print("Запрос отменён.")
             else:
