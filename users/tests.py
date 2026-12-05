@@ -60,6 +60,8 @@ class UserSubsystemTests(TestCase):
 
     def test_login_logout_and_no_unsafe_get(self):
         login = reverse("users:login")
+        self.assertEqual(self.client.get(login).context["site_name"],
+                         "Редкие предметы")
         bad = self.client.post(login, {"username": "anna", "password": "bad"})
         self.assertContains(bad, "Вход")
         self.assertNotIn("_auth_user_id", self.client.session)

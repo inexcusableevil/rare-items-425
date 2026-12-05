@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
@@ -6,7 +7,8 @@ from . import views
 app_name = "users"
 urlpatterns = [
     path("login/", auth_views.LoginView.as_view(
-        template_name="registration/login.html"), name="login"),
+        template_name="registration/login.html",
+        extra_context={"site_name": settings.SITE_NAME}), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("register/", views.RegisterView.as_view(), name="register"),
     path("register/done/", views.RegistrationDoneView.as_view(),
