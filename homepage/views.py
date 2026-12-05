@@ -1,5 +1,8 @@
-from django.shortcuts import render
+from django.views.generic import TemplateView
+
+from rarefinder.utils import DataMixin
 
 
-def index(request):
-    return render(request, "homepage/index.html")
+class HomePageView(DataMixin, TemplateView):
+    template_name = "homepage/index.html"
+    title_page = "Сервис поиска редких предметов"

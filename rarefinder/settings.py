@@ -125,3 +125,8 @@ if ENABLE_DEBUG_TOOLBAR:
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("RAREFINDER_MEDIA", BASE_DIR / "media"))
+
+AUTH_USER_MODEL = "users.User"
+LOGIN_URL = "users:login"
+LOGIN_REDIRECT_URL = "homepage:index"
+LOGOUT_REDIRECT_URL = "homepage:index"

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ record.query }} · Редкие предметы{% endblock %}
+{% block title %}{{ title }} · {{ site_name }}{% endblock %}
 {% block content %}
   <a class="back" href="{% url 'wanted:list' %}">← К запросам</a>
   <article class="detail">

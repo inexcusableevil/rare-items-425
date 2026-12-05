@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if record %}Редактирование запроса{% else %}Новый запрос{% endif %} · {{ site_name }}{% endblock %}
+{% block title %}{{ title }} · {{ site_name }}{% endblock %}
 {% block content %}
   {% if record %}
     <a class="back" href="{% url 'wanted:detail' record.pk %}">← К запросу</a>

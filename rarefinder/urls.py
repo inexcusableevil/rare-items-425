@@ -8,6 +8,7 @@ admin.site.site_title = "Редкие предметы"
 admin.site.index_title = "Управление данными"
 
 urlpatterns = [
+    path("users/", include("users.urls")),
     path("admin/", admin.site.urls),
     path("", include("homepage.urls")),
     path("items/", include("items.urls")),

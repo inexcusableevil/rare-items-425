@@ -4,7 +4,10 @@ from django.contrib import messages
 from django.db import DatabaseError
 from django.db.models import Q
 from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
+from django.views.generic import DetailView
+
+from rarefinder.utils import DataMixin
 from django.views.decorators.http import require_http_methods
 
 from .forms import ItemCreateForm, ItemSearchForm
@@ -16,19 +19,29 @@ def item_list(request):
     return render(request, "items/list.html", {"items": items})
 
 
-def item_detail(request, pk=None, slug=None):
-    lookup = {"pk": pk} if pk is not None else {"slug": slug}
-    try:
-        item = get_object_or_404(
-            Item.objects.select_related("category"), **lookup
+class ItemDetailView(DataMixin, DetailView):
+    model = Item
+    template_name = "items/detail.html"
+    context_object_name = "item"
+
+    def get_queryset(self):
+        return Item.objects.select_related("category")
+
+    def get(self, request, *args, **kwargs):
+        try:
+            self.object = self.get_object()
+        except Http404:
+            return render(request, "404.html", {
+                "message": "Предмет не найден",
+            }, status=404)
+        if "pk" in kwargs:
+            return redirect(self.object, permanent=True)
+        return self.render_to_response(self.get_context_data())
+
+    def get_context_data(self, **kwargs):
+        return self.get_mixin_context(
+            super().get_context_data(**kwargs), title=self.object.title,
         )
-    except Http404:
-        return render(
-            request, "404.html", {"message": "Предмет не найден"}, status=404
-        )
-    if pk is not None:
-        return redirect(item, permanent=True)
-    return render(request, "items/detail.html", {"item": item})
 
 
 def item_search(request):

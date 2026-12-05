@@ -13,7 +13,9 @@ class CatalogAndRequestsTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.category = Category.objects.create(name="Книги")
-        cls.user = User.objects.create(name="Анна", email="anna@example.test")
+        cls.user = User.objects.create(
+            username="anna", name="Анна", email="anna@example.test"
+        )
         cls.item = Item.objects.create(
             title="Атлас звёздного неба", description="Карты",
             price=7500, category=cls.category,
@@ -22,6 +24,9 @@ class CatalogAndRequestsTests(TestCase):
             query="Атлас звёздного неба", user=cls.user, category=cls.category,
             max_price=7500, created_on=date(2026, 10, 1),
         )
+
+    def setUp(self):
+        self.client.force_login(self.user)
 
     def test_item_search_supports_cyrillic_and_includes_budget_boundary(self):
         url = reverse("items:search")
@@ -86,7 +91,7 @@ class CatalogAndRequestsTests(TestCase):
                 query=f"Дополнительный запрос {n}", user=self.user,
                 category=self.category,
             )
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(6):
             self.client.get(reverse("wanted:list"))
 
     def test_request_crud_and_relationships(self):
@@ -109,7 +114,9 @@ class AdministrationTests(TestCase):
         from django.contrib.auth import get_user_model
 
         cls.admin = get_user_model().objects.create_superuser(username="staff")
-        cls.user = User.objects.create(name="Анна", email="anna@example.test")
+        cls.user = User.objects.create(
+            username="anna", name="Анна", email="anna@example.test"
+        )
         cls.category = Category.objects.create(name="Книги")
         Item.objects.create(
             title="Атлас звёздного неба", price=7500, category=cls.category
@@ -151,10 +158,15 @@ class AdministrationTests(TestCase):
 class RequestFormTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = User.objects.create(name="Анна", email="anna@example.test")
-        cls.other_user = User.objects.create(
-            name="Ирина", email="irina@example.test"
+        cls.user = User.objects.create(
+            username="anna", name="Анна", email="anna@example.test"
         )
+        cls.other_user = User.objects.create(
+            username="irina", name="Ирина", email="irina@example.test"
+        )
+
+    def setUp(self):
+        self.client.force_login(self.user)
 
     def test_create_edit_cancel_and_repeat_request(self):
         create_url = reverse("wanted:create")
@@ -225,3 +237,59 @@ class RequestFormTests(TestCase):
         SearchRequest.objects.create(query="Атлас", user=self.user)
         with self.assertRaises(IntegrityError), transaction.atomic():
             SearchRequest.objects.create(query="АТЛАС", user=self.user)
+
+
+class ClassBasedViewTests(TestCase):
+    setUpTestData = classmethod(
+        CatalogAndRequestsTests.setUpTestData.__func__
+    )
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def test_generic_classes_titles_and_isolated_context(self):
+        from django.urls import resolve
+        from django.views.generic import (
+            CreateView, DetailView, ListView, TemplateView, UpdateView,
+        )
+        for name, base, args in (
+            ("homepage:index", TemplateView, []),
+            ("wanted:list", ListView, []),
+            ("wanted:detail", DetailView, [self.search_request.pk]),
+            ("wanted:create", CreateView, []),
+            ("wanted:edit", UpdateView, [self.search_request.pk]),
+        ):
+            url = reverse(name, args=args)
+            self.assertTrue(issubclass(resolve(url).func.view_class, base))
+            response = self.client.get(url)
+            self.assertContains(response, response.context["title"])
+        response = self.client.get(reverse("wanted:list"))
+        self.assertEqual(
+            response.context["title"], "Активные поисковые запросы"
+        )
+
+    def test_cancelled_requests_are_kept_but_excluded_from_list(self):
+        self.search_request.cancel()
+        self.assertTrue(SearchRequest.objects.filter(
+            pk=self.search_request.pk).exists())
+        response = self.client.get(reverse("wanted:list"))
+        self.assertNotContains(response, self.search_request.query)
+        self.assertEqual(self.client.get(
+            self.search_request.get_absolute_url()).status_code, 200)
+
+    def test_owner_is_taken_from_session_before_duplicate_validation(self):
+        self.client.post(reverse("wanted:create"), {
+            "query": "Старинный глобус", "user": 9999,
+        })
+        self.assertEqual(SearchRequest.objects.get(
+            query="Старинный глобус").user_id, self.user.pk)
+        repeat = self.client.post(reverse("wanted:create"), {
+            "query": "СТАРИННЫЙ ГЛОБУС", "user": 9999,
+        })
+        self.assertContains(repeat, SearchRequest.DUPLICATE_MESSAGE)
+
+    def test_pagination_bad_page_and_unknown_object(self):
+        self.assertEqual(self.client.get(
+            reverse("wanted:list"), {"page": "wrong"}).status_code, 404)
+        self.assertEqual(self.client.get(
+            reverse("wanted:detail", args=[999])).status_code, 404)

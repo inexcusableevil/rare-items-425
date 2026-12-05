@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ item.title }} · Редкие предметы{% endblock %}
+{% block title %}{{ title }} · {{ site_name }}{% endblock %}
 {% block content %}
   <a class="back" href="{% url 'items:list' %}">← Каталог</a>
   <article class="detail">

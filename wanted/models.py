@@ -1,7 +1,9 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Coalesce
+from django.urls import reverse
 from django.utils.timezone import localdate
 
 
@@ -25,7 +27,8 @@ class SearchRequest(models.Model):
     query = models.CharField("Что ищете", max_length=200)
     query_key = models.CharField(max_length=600, editable=False)
     user = models.ForeignKey(
-        "users.User", models.PROTECT, related_name="search_requests",
+        settings.AUTH_USER_MODEL, models.PROTECT,
+        related_name="search_requests",
         verbose_name="Коллекционер",
     )
     category = models.ForeignKey(
@@ -88,3 +91,14 @@ class SearchRequest(models.Model):
         if fields is not None and "query" in fields:
             kwargs["update_fields"] = {*fields, "query_key"}
         return super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("wanted:detail", kwargs={"pk": self.pk})
+
+    def cancel(self):
+        """Мягкая отмена: строка и её связи остаются в базе."""
+        changed = type(self).objects.active().filter(pk=self.pk).update(
+            status=self.Status.CANCELLED
+        )
+        self.status = self.Status.CANCELLED
+        return bool(changed)

@@ -1,15 +1,19 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from rarefinder.admin import CatalogAdmin
 from wanted.admin import SearchRequestInline
-
 from .models import User
 
 
 @admin.register(User)
-class UserAdmin(CatalogAdmin):
-    list_display = ("name", "email")
-    search_fields = ("name", "email")
+class UserAdmin(DjangoUserAdmin):
+    list_display = ("username", "name", "email", "is_staff", "is_active")
+    search_fields = ("username", "name", "email")
     inlines = (SearchRequestInline,)
     ordering = ("name", "pk")
-    list_per_page = 20
+    fieldsets = DjangoUserAdmin.fieldsets + (
+        ("Коллекционер", {"fields": ("name",)}),
+    )
+    add_fieldsets = DjangoUserAdmin.add_fieldsets + (
+        ("Коллекционер", {"fields": ("name", "email")}),
+    )

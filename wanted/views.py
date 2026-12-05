@@ -1,69 +1,118 @@
 import re
 
 from django.contrib import messages
-from django.core.paginator import Paginator
-from django.db import IntegrityError
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Max, Min, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_POST
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from items.models import Category, Item
-
+from rarefinder.utils import DataMixin
 from .forms import ORDERINGS, RequestFilterForm, SearchRequestForm
 from .models import SearchRequest
 
 
-def filter_requests(records, *, user, category, status, created_on, query):
-    if user:
-        records = records.filter(user__pk=user.pk)
-    if category:
-        records = records.filter(category__pk=category.pk)
-    if status == SearchRequest.Status.ACTIVE:
-        records = records.active()
-    elif status:
-        records = records.filter(status=status)
-    if created_on:
-        records = records.filter(created_on=created_on)
-    if query:
-        records = records.filter(query__iregex=re.escape(query))
-    return records
+class SearchRequestListView(DataMixin, ListView):
+    model = SearchRequest
+    template_name = "wanted/list.html"
+    context_object_name = "requests"
+    title_page = "Активные поисковые запросы"
+    extra_context = {"page_description": "Фильтрация и сортировка запросов"}
+    allow_empty = True
+
+    def get_queryset(self):
+        self.filter_form = RequestFilterForm(self.request.GET or None)
+        records = SearchRequest.objects.active().with_details()
+        ordering = ORDERINGS["new"]
+        if self.filter_form.is_bound:
+            if not self.filter_form.is_valid():
+                return records.none()
+            data = self.filter_form.cleaned_data
+            if data["user"]:
+                records = records.filter(user=data["user"])
+            if data["category"]:
+                records = records.filter(category=data["category"])
+            if data["created_on"]:
+                records = records.filter(created_on=data["created_on"])
+            if data["q"]:
+                records = records.filter(query__iregex=re.escape(data["q"]))
+            # Отменённые записи остаются в карточках и административной панели.
+            if data["status"] == SearchRequest.Status.CANCELLED:
+                records = records.none()
+            ordering = ORDERINGS.get(data["ordering"], ordering)
+        return records.order_by(*ordering)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(context, form=self.filter_form)
 
 
-def request_list(request):
-    form = RequestFilterForm(request.GET or None)
-    records = SearchRequest.objects.with_details()
-    ordering = ORDERINGS["new"]
-    if form.is_bound:
-        if form.is_valid():
-            filters = form.cleaned_data
-            records = filter_requests(
-                records, user=filters["user"], category=filters["category"],
-                status=filters["status"], created_on=filters["created_on"],
-                query=filters["q"],
-            )
-            ordering = ORDERINGS.get(filters["ordering"], ordering)
-        else:
-            records = records.none()
+class SearchRequestDetailView(DataMixin, DetailView):
+    model = SearchRequest
+    template_name = "wanted/detail.html"
+    context_object_name = "record"
 
-    page = Paginator(records.order_by(*ordering), 5).get_page(
-        request.GET.get("page")
-    )
-    return render(request, "wanted/list.html", {
-        "requests": page.object_list, "page_obj": page, "form": form,
-    })
+    def get_queryset(self):
+        return SearchRequest.objects.with_details()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(context, title=self.object.query)
+
+    def get(self, request, *args, **kwargs):
+        try:
+            return super().get(request, *args, **kwargs)
+        except Http404:
+            return render(request, "404.html", {
+                "message": "Запрос не найден",
+            }, status=404)
 
 
-def request_detail(request, pk):
-    try:
-        record = get_object_or_404(
-            SearchRequest.objects.with_details(), pk=pk
-        )
-    except Http404:
-        return render(
-            request, "404.html", {"message": "Запрос не найден"}, status=404
-        )
-    return render(request, "wanted/detail.html", {"record": record})
+class SearchRequestFormMixin(DataMixin):
+    model = SearchRequest
+    form_class = SearchRequestForm
+    template_name = "wanted/form.html"
+    context_object_name = "record"
+    http_method_names = ["get", "post", "head", "options"]
+
+    def form_valid(self, form):
+        try:
+            with transaction.atomic():
+                response = super().form_valid(form)
+        except IntegrityError:
+            if not form.instance.has_active_duplicate():
+                raise
+            form.add_error(None, SearchRequest.DUPLICATE_MESSAGE)
+            return self.form_invalid(form)
+        messages.success(self.request, "Запрос сохранён.")
+        return response
+
+
+class SearchRequestCreateView(LoginRequiredMixin,
+                              SearchRequestFormMixin, CreateView):
+    title_page = "Новый поисковый запрос"
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        # До is_valid(): проверка дубликатов уже должна знать владельца.
+        form.instance.user = self.request.user
+        return form
+
+    def form_valid(self, form):
+        form.instance.user = self.request.user
+        return super().form_valid(form)
+
+
+class SearchRequestUpdateView(LoginRequiredMixin,
+                              SearchRequestFormMixin, UpdateView):
+    title_page = "Редактирование поискового запроса"
+
+    def get_queryset(self):
+        return SearchRequest.objects.with_details()
 
 
 def statistics(request):
@@ -85,44 +134,10 @@ def statistics(request):
     })
 
 
-@require_http_methods(["GET", "POST"])
-def request_create(request):
-    return request_form(request)
-
-
-@require_http_methods(["GET", "POST"])
-def request_edit(request, pk):
-    record = get_object_or_404(SearchRequest.objects.with_details(), pk=pk)
-    return request_form(request, record)
-
-
-def request_form(request, record=None):
-    data = request.POST if request.method == "POST" else None
-    form = SearchRequestForm(data, instance=record)
-    if request.method == "POST" and form.is_valid():
-        try:
-            entry = form.save(commit=False)
-            if record is None:
-                entry.save()
-            else:
-                entry.save(update_fields=("query", "category", "max_price"))
-        except IntegrityError:
-            if not form.instance.has_active_duplicate():
-                raise
-            form.add_error(None, SearchRequest.DUPLICATE_MESSAGE)
-        else:
-            messages.success(request, "Запрос сохранён.")
-            return redirect("wanted:detail", pk=entry.pk)
-    context = {"form": form, "record": record}
-    return render(request, "wanted/form.html", context)
-
-
 @require_POST
+@login_required
 def request_cancel(request, pk):
     record = get_object_or_404(SearchRequest, pk=pk)
-    cancelled = SearchRequest.objects.active().filter(pk=record.pk).update(
-        status=SearchRequest.Status.CANCELLED
-    )
-    if cancelled:
+    if record.cancel():
         messages.success(request, "Запрос отменён.")
-    return redirect("wanted:detail", pk=record.pk)
+    return redirect(record)

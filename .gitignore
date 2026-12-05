@@ -10,3 +10,7 @@ db.sqlite3-*
 data/*.sqlite
 data/*.sqlite-*
 media/
+
+sent_emails/
+.local-credentials.txt
+backups/

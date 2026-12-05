@@ -45,6 +45,11 @@ class Command(BaseCommand):
                                 values["created_on"]
                             )
                         defaults = values
+                        if model is User:
+                            defaults = {
+                                **values, "username": f"collector-{pk}",
+                                "password": "!legacy-account-without-password",
+                            }
                         if model is Item:
                             defaults = {
                                 **values,
