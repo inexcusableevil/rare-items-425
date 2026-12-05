@@ -146,3 +146,7 @@ h2 { font-size: 1.55rem; }
 }
 .item-photo { width: auto; max-width: 100%; max-height: 35rem; }
 .tile-photo { aspect-ratio: 3 / 2; object-fit: cover; }
+
+/* Auth actions must remain legible on the dark navigation background. */
+.site-header .button.secondary { color: #fff; border-color: #9ab6a5; }
+.site-header .button.secondary:hover { color: #163d30; background: #e2eee5; }

@@ -8,12 +8,19 @@ from django.urls import reverse
 from PIL import Image
 
 from .models import Category, Item
+from users.models import User
 
 
 class ItemFormTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.category = Category.objects.create(name="Оптика")
+
+    def setUp(self):
+        user = User.objects.create_user(
+            username="collector", name="Коллекционер", email="c@example.test",
+        )
+        self.client.force_login(user)
 
     def test_upload_saves_file_and_renders_media_url(self):
         buffer = BytesIO()

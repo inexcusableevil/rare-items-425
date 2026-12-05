@@ -49,6 +49,9 @@ class SearchRequest(models.Model):
         ordering = ("-created_on", "-pk")
         verbose_name = "Поисковый запрос"
         verbose_name_plural = "Поисковые запросы"
+        permissions = [
+            ("cancel_searchrequest", "Может отменять любые поисковые запросы"),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(max_price__gt=0),

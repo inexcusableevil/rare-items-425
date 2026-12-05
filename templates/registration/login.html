@@ -5,5 +5,6 @@
 <form method="post" class="editor">{% csrf_token %}
 {% include "includes/form_fields.html" %}
 {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-<button class="button">Войти</button></form></section>
+<button class="button">Войти</button></form><p class="mt-3"><a href="{% url 'users:password_reset' %}">Забыли пароль?</a></p>
+<a href="{% url 'users:register' %}">Регистрация</a></section>
 {% endblock %}

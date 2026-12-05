@@ -16,7 +16,7 @@ from .forms import ORDERINGS, RequestFilterForm, SearchRequestForm
 from .models import SearchRequest
 
 
-class SearchRequestListView(DataMixin, ListView):
+class SearchRequestListView(LoginRequiredMixin, DataMixin, ListView):
     model = SearchRequest
     template_name = "wanted/list.html"
     context_object_name = "requests"
@@ -27,22 +27,19 @@ class SearchRequestListView(DataMixin, ListView):
     def get_queryset(self):
         self.filter_form = RequestFilterForm(self.request.GET or None)
         records = SearchRequest.objects.active().with_details()
+        if not self.request.user.has_perm("wanted.view_searchrequest"):
+            records = records.filter(user=self.request.user)
         ordering = ORDERINGS["new"]
         if self.filter_form.is_bound:
             if not self.filter_form.is_valid():
                 return records.none()
             data = self.filter_form.cleaned_data
-            if data["user"]:
-                records = records.filter(user=data["user"])
             if data["category"]:
                 records = records.filter(category=data["category"])
             if data["created_on"]:
                 records = records.filter(created_on=data["created_on"])
             if data["q"]:
                 records = records.filter(query__iregex=re.escape(data["q"]))
-            # Отменённые записи остаются в карточках и административной панели.
-            if data["status"] == SearchRequest.Status.CANCELLED:
-                records = records.none()
             ordering = ORDERINGS.get(data["ordering"], ordering)
         return records.order_by(*ordering)
 
@@ -51,17 +48,32 @@ class SearchRequestListView(DataMixin, ListView):
         return self.get_mixin_context(context, form=self.filter_form)
 
 
-class SearchRequestDetailView(DataMixin, DetailView):
+class RequestAccessMixin:
+    permission_name = "wanted.view_searchrequest"
+
+    def get_queryset(self):
+        records = SearchRequest.objects.with_details()
+        if not self.request.user.has_perm(self.permission_name):
+            records = records.filter(user=self.request.user)
+        return records
+
+
+class SearchRequestDetailView(LoginRequiredMixin, RequestAccessMixin,
+                              DataMixin, DetailView):
     model = SearchRequest
     template_name = "wanted/detail.html"
     context_object_name = "record"
 
-    def get_queryset(self):
-        return SearchRequest.objects.with_details()
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        return self.get_mixin_context(context, title=self.object.query)
+        owner = self.object.user_id == self.request.user.pk
+        return self.get_mixin_context(
+            context, title=self.object.query,
+            can_edit=owner or self.request.user.has_perm(
+                "wanted.change_searchrequest"),
+            can_cancel=owner or self.request.user.has_perm(
+                "wanted.cancel_searchrequest"),
+        )
 
     def get(self, request, *args, **kwargs):
         try:
@@ -107,12 +119,11 @@ class SearchRequestCreateView(LoginRequiredMixin,
         return super().form_valid(form)
 
 
-class SearchRequestUpdateView(LoginRequiredMixin,
+class SearchRequestUpdateView(LoginRequiredMixin, RequestAccessMixin,
                               SearchRequestFormMixin, UpdateView):
     title_page = "Редактирование поискового запроса"
 
-    def get_queryset(self):
-        return SearchRequest.objects.with_details()
+    permission_name = "wanted.change_searchrequest"
 
 
 def statistics(request):
@@ -137,7 +148,10 @@ def statistics(request):
 @require_POST
 @login_required
 def request_cancel(request, pk):
-    record = get_object_or_404(SearchRequest, pk=pk)
+    records = SearchRequest.objects.all()
+    if not request.user.has_perm("wanted.cancel_searchrequest"):
+        records = records.filter(user=request.user)
+    record = get_object_or_404(records, pk=pk)
     if record.cancel():
         messages.success(request, "Запрос отменён.")
     return redirect(record)

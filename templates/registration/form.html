@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="detail"><h1>{{ title }}</h1>
+<form method="post" class="editor">{% csrf_token %}
+{% include "includes/form_fields.html" %}
+<button class="button">{% if request.resolver_match.url_name == 'register' %}Зарегистрироваться{% else %}Продолжить{% endif %}</button>
+</form></section>{% endblock %}

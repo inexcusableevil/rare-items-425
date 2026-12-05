@@ -43,12 +43,12 @@ class CatalogAndRequestsTests(TestCase):
                 created_on=date(2026, 10, 1),
             )
         response = self.client.get(reverse("wanted:list"), {
-            "user": self.user.pk, "category": self.category.pk,
+            "category": self.category.pk,
             "created_on": "2026-10-01", "ordering": "old", "page": 2,
         })
         self.assertEqual(response.context["page_obj"].number, 2)
         self.assertEqual(response.context["page_obj"].paginator.count, 7)
-        self.assertContains(response, f"user={self.user.pk}")
+        self.assertContains(response, f"category={self.category.pk}")
         self.assertContains(response, "ordering=old")
         self.assertNotContains(response, self.search_request.query)
 
@@ -91,7 +91,7 @@ class CatalogAndRequestsTests(TestCase):
                 query=f"Дополнительный запрос {n}", user=self.user,
                 category=self.category,
             )
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             self.client.get(reverse("wanted:list"))
 
     def test_request_crud_and_relationships(self):

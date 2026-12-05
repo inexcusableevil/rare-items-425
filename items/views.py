@@ -1,6 +1,7 @@
 import re
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError
 from django.db.models import Q
 from django.http import Http404
@@ -67,6 +68,7 @@ def item_search(request):
     return render(request, "items/search.html", {"items": items, "form": form})
 
 
+@login_required
 @require_http_methods(["GET", "POST"])
 def item_create(request):
     if request.method == "POST":

@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Регистрация завершена · {{ site_name }}{% endblock %}
+{% block content %}<section class="detail"><h1>Регистрация завершена</h1><p>Учётная запись создана. Теперь можно войти в сервис.</p><a class="button" href="{% url 'users:login' %}">Войти</a></section>{% endblock %}
